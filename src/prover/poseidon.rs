@@ -389,11 +389,17 @@ fn mul_i_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
 }
 
 
-// helper function for pow5
-fn pow5_syn<F: PrimeField> (x: F) -> F {
-    let x2 = x.clone() * x.clone();
-    let x4 = x2.clone() * x2.clone();
-    x4.clone() * x.clone()
+// helper function for pow5 in synthesis
+fn pow5_syn<F: PrimeField> (x: F) -> (F, F) {
+    let q = x.clone() * x.clone();
+    let b = q.clone() * q.clone() * x.clone()
+    (q, b)
+}
+
+
+// helper function for ARC in synthesis
+fn arc_syn<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
+    [x[0].clone() + rc[0].clone(), x[1].clone() + rc[1].clone(), x[2].clone() + rc[2].clone()]
 }
 
 
