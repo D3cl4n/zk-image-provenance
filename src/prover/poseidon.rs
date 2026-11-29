@@ -410,13 +410,13 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
     fn hash(
         &self, 
         layouter: &mut impl Layouter<F>,
-        blocks: &[AssignedCell<F, F>; 2]
+        blocks: &[[AssignedCell<F, F>; 2]]
     ) -> Result<AssignedCell<F, F>, Error> {
         let chip_config = self.config();
-        let mut row_offset = 0;
 
         layouter.assign_region(
             || "hash_region", |mut region| {
+                let mut row_offset = 0;
                 // init gate activation
                 region.assign_advice(|| "s0", chip_config.advice[19], row_offset, || Value::known(F::ZERO))?;
                 region.assign_advice(|| "s0", chip_config.advice[21], row_offset, || Value::known(F::ZERO))?; 
@@ -455,6 +455,8 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
 
                 // grab the final digest after permutation done over all blocks
                 chip_config.s_digest.enable(&mut region, row_offset - 1)?;
+
+                Ok(()) // TODO: return the digest cell
             }
         )
     }
