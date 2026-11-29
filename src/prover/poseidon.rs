@@ -106,16 +106,16 @@ fn create_init_gate<F: PrimeField> (
 ) {
     meta.create_gate("ps_init", |meta| {
         let s_init = meta.query_selector(s_init);
-        let lanes = [
+        let b = [
             adv(meta, advice[0], Rotation::cur()),
             adv(meta, advice[1], Rotation::cur()),
             adv(meta, advice[2], Rotation::cur())
         ];
 
         vec![
-            s_init.clone() * lanes[0].clone(), 
-            s_init.clone() * lanes[1].clone(), 
-            s_init.clone() * lanes[2].clone()
+            s_init.clone() * b[0].clone(), 
+            s_init.clone() * b[1].clone(), 
+            s_init.clone() * b[2].clone()
         ]
     });
 }
