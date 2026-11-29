@@ -389,6 +389,14 @@ fn mul_i_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
 }
 
 
+// helper function for pow5
+fn pow5_syn<F: PrimeField> (x: F) -> F {
+    let x2 = x.clone() * x.clone();
+    let x4 = x2.clone() * x2.clone();
+    x4.clone() * x.clone()
+}
+
+
 // trait for the sub-functions of the poseidon permutation
 pub trait Poseidon2Instructions<F: PrimeField>: Chip<F> {
     type Num;
@@ -397,7 +405,7 @@ pub trait Poseidon2Instructions<F: PrimeField>: Chip<F> {
     fn hash(
         &self, 
         layouter: &mut impl Layouter<F>,
-        blocks: &[AssignedCell<F, F>; 2] //
+        blocks: &[[AssignedCell<F, F>; 2]] // array of all blocks of size r = 2
     ) -> Result<AssignedCell<F, F>, Error>; // returns the state after the permutation runs
 }
 
