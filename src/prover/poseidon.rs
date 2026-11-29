@@ -437,6 +437,10 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                     self.config.s_i2.enable(&mut region, row_offset)?;
                     row_offset += 1;
 
+                    // I3 performing the ast 14 RP rounds
+                    self.config.s_i3.enable(&mut region, row_offset)?;
+                    row_offset += 1;
+
                     // E2 performing the final 8 RF rounds
                     self.config.s_e2.enable(&mut region, row_offset)?;
                     row_offset += 1;
