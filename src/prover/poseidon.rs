@@ -313,7 +313,7 @@ fn create_digest_gate<F: PrimeField>(
             adv(meta, advice[1], Rotation::cur()), 
             adv(meta, advice[2], Rotation::cur())
         ];
-        let mut lanes = mul_me(&b_prev); // E2 end lane values (after ML)
+        let lanes = mul_me(&b_prev); // E2 end lane values (after ML)
         let hash = adv(meta, advice[3], Rotation::cur()); // gets the hash value written into the instance column
 
         // only constraint is ensuring equality between the rate element squeezed and the hash
@@ -433,36 +433,80 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 let mut row_offset = 0;
                 // init gate activation - assign [0, 0, 0] as the state prologue
                 region.assign_advice(|| "s0", chip_config.advice[19], row_offset, || Value::known(F::ZERO))?;
-                region.assign_advice(|| "s0", chip_config.advice[21], row_offset, || Value::known(F::ZERO))?; 
-                region.assign_advice(|| "s0", chip_config.advice[23], row_offset, || Value::known(F::ZERO))?; 
+                region.assign_advice(|| "s1", chip_config.advice[21], row_offset, || Value::known(F::ZERO))?; 
+                region.assign_advice(|| "s2", chip_config.advice[23], row_offset, || Value::known(F::ZERO))?; 
                 self.config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
 
+                // track the b values throughout the blocks being permuted
+                let mut b_prev: [Value<F>; 3] = [Value::known(F::ZERO); 3];
+
                 // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
+                    // initial MDS multiplication 
+                    let mds_out: [F; 3] = mul_e_syn(&[block[0], block[1], b_prev[2]]);
                     // E1 performing 4 RF rounds
                     block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // copy m0 into A24 for absorb
                     block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // copy m1 into A25 for absorb
+
+                    for r in 0..4 { // 4 RF rounds
+                        // ARC
+                        // SB
+                        // ML
+                    }
+                    
                     chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
                     row_offset += 1;
+
                     // I0 performing 14 RP rounds
+                    for r in 0..14 {
+                        // ARC
+                        // SB
+                        // ML
+                    }
+
                     chip_config.s_i[0].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I1 performing 14 RP rounds
+                    for r in 0..14 {
+                        // ARC
+                        // SB
+                        // ML
+                    }
+
                     chip_config.s_i[1].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I2 performing 14 RP rounds
+                    for r in 0..14 {
+                        // ARC
+                        // SB
+                        // ML
+                    }
+
                     chip_config.s_i[2].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I3 performing the ast 14 RP rounds
+                    for r in 0..14 {
+                        // ARC
+                        // SB
+                        // ML
+                    }
+
                     chip_config.s_i[3].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // E2 performing the final 4 RF rounds
+                    for r in 0..4 {
+                        // ARC
+                        // SB
+                        // ML
+                    }
+
                     chip_config.s_e2.enable(&mut region, row_offset)?;
+                    // change b_prev to last b outputs here
                     row_offset += 1;
                 }
 
