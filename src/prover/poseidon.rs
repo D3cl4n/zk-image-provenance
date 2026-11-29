@@ -375,16 +375,21 @@ impl<F: PrimeField> Poseidon2Chip<F> {
 }
 
 
+// helper functions using type F for the synthesis portion of the circuit
+fn mul_e_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
+    let s = x[0].clone() + x[1].clone() + x[2].clone();
+    [x[0].clone() + s.clone(), x[1].clone() + s.clone(), x[2].clone() + s]
+}
+
+fn mul_i_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
+    let s = x[0].clone() + x[1].clone() + x[2].clone();
+    [x[0].clone() + s.clone(), x[1].clone() + s.clone(), x[2].clone() + x[2].clone() + s.clone()]
+}
+
+
 // trait for the sub-functions of the poseidon permutation
 pub trait Poseidon2Instructions<F: PrimeField>: Chip<F> {
     type Num;
-
-    // padding the input to a multiple of the rate r=2, segment into blocks of size r
-    fn pad(
-        &self,
-        layouter: &mut impl Layouter<F>,
-        packed_input: &[AssignedCell<F, F>]
-    ) -> 
 
     // hash
     fn hash(
