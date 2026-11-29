@@ -447,7 +447,7 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 }
 
                 // grab the final digest after permutation done over all blocks
-                chip_config.s_digest.enable(&mut region, row_offset)?;
+                chip_config.s_digest.enable(&mut region, row_offset - 1)?;
             }
         )
     }
