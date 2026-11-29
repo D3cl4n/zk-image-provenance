@@ -411,9 +411,9 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
         layouter.assign_region(
             || "hash_region", |mut region| {
                 // init gate activation
-                region.assign_advice(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
-                region.assign_advice(|| "s0", chip_config.advice[21], row_offset, F::ZERO)?; 
-                region.assign_advice(|| "s0", chip_config.advice[23], row_offset, F::ZERO)?; 
+                region.assign_advice(|| "s0", chip_config.advice[19], row_offset, || Value::known(F::ZERO))?;
+                region.assign_advice(|| "s0", chip_config.advice[21], row_offset, || Value::known(F::ZERO))?; 
+                region.assign_advice(|| "s0", chip_config.advice[23], row_offset, || Value::known(F::ZERO))?; 
                 self.config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
                 // mds multiplication of state and external matrix before permutation starts
