@@ -95,29 +95,27 @@ fn recompute_end_lanes<F: PrimeField>(
 
 
 /*
-* Gate Purpose: bake in the initial absorb for the t lanes to values [0, 0, IV] and constrain the values
+* Gate Purpose: bake in the initial absorb for the t lanes to values [0, 0, 0] and constrain the values
 * Columns used: adv0 -> lane0, adv1 -> lane1, adv2 -> lane2
-* Constraints: [adv0_curr - 0, adv1_curr - 0, adv2_curr - IV]
+* Constraints: [adv0_curr - 0, adv1_curr - 0, adv2_curr - 0]
 */
 fn create_init_gate<F: PrimeField> (
     meta: &mut ConstraintSystem<F>,
     advice: [Column<Advice>; 3], // pass A19, A21, A23 here 
-    s_init: Selector,
-    iv: F
+    s_init: Selector
 ) {
     meta.create_gate("ps_init", |meta| {
         let s_init = meta.query_selector(s_init);
-        let b_prev = [
+        let lanes = [
             adv(meta, advice[0], Rotation::cur()),
             adv(meta, advice[1], Rotation::cur()),
             adv(meta, advice[2], Rotation::cur())
         ];
-        let lanes = mul_me(&b_prev);
 
         vec![
             s_init.clone() * lanes[0].clone(), 
             s_init.clone() * lanes[1].clone(), 
-            s_init.clone() * (lanes[2].clone() - Expression::Constant(iv))
+            s_init.clone() * lanes[2].clone()
         ]
     });
 }
@@ -338,7 +336,6 @@ impl<F: PrimeField> Poseidon2Chip<F> {
         meta: &mut ConstraintSystem<F>, 
         advice: [Column<Advice>; 31],
         instance: Column<Instance>,
-        iv: F,
         rc: &[F; 80] // 24 RCs for RF rounds, 56 RCs for RP rounds, 80 total
     ) -> <Self as Chip<F>>::Config {
         // enable equality on instance column and A24 to copy constrain digest values
@@ -356,7 +353,7 @@ impl<F: PrimeField> Poseidon2Chip<F> {
         let s_i2 = meta.selector();
         let s_i3 = meta.selector();
 
-        create_init_gate(meta, [advice[19], advice[21], advice[23]], s_init, iv);
+        create_init_gate(meta, [advice[19], advice[21], advice[23]], s_init);
         create_e1_gate(meta, advice, s_e1, [&rc[0..3], &rc[3..6], &rc[6..9], &rc[9..12]]);
         create_i0_gate(meta, advice, s_i0, &rc[24..38]);
         create_int_gate(meta, advice, s_i1, &rc[38..52]);
@@ -413,11 +410,40 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
 
         layouter.assign_region(
             || "hash_region", |mut region| {
-                // for loop over each block
+                // init gate activation
+                region.assign_advice_from_constant(|| "s0", config.advice[19], row_offset, F::ZERO)?;
+                region.assign_advice_from_constant(|| "s0", config.advice[21], row_offset, F::ZERO)?; 
+                region.assign_advice_from_constant(|| "s0", config.advice[23], row_offset, F::ZERO)?; 
+                self.config.s_init.enable(&mut region, row_offset)?;
+                row_offset += 1;
+                // mds multiplication of state and external matrix before permutation starts
+
+                // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
+                    // E1 performing 8 RF rounds
                     block[0].copy_advice(|| "m0", &mut region, config.advice[24], row_offset); // copy m0 into A24 for absorb
                     block[1].copy_advice(|| "m1", &mut region, config.advice[25], row_offset); // copy m1 into A25 for absorb
+                    self.config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
+                    row_offset += 1;
+                    // I0 performing 14 RP rounds
+                    self.config.s_i0.enable(&mut region, row_offset)?;
+                    row_offset += 1;
+
+                    // I1 performing 14 RP rounds
+                    self.config.s_i1.enable(&mut region, row_offset)?;
+                    row_offset += 1;
+
+                    // I2 performing 14 RP rounds
+                    self.config.s_i2.enable(&mut region, row_offset)?;
+                    row_offset += 1;
+
+                    // E2 performing the final 8 RF rounds
+                    self.config.s_e2.enable(&mut region, row_offset)?;
+                    row_offset += 1;
                 }
+
+                // grab the final digest after permutation done over all blocks
+                self.config.s_digest.enable(&mut region, row_offset)?;
             }
         )
     }
