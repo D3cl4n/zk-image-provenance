@@ -375,12 +375,14 @@ impl<F: PrimeField> Poseidon2Chip<F> {
 }
 
 
-// helper functions using type F for the synthesis portion of the circuit
+// helper function for synthesis performing MDS multiplication for external rounds
 fn mul_e_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
     let s = x[0].clone() + x[1].clone() + x[2].clone();
     [x[0].clone() + s.clone(), x[1].clone() + s.clone(), x[2].clone() + s]
 }
 
+
+// helper function for synthesis performing MDS multiplication for internal rounds
 fn mul_i_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
     let s = x[0].clone() + x[1].clone() + x[2].clone();
     [x[0].clone() + s.clone(), x[1].clone() + s.clone(), x[2].clone() + x[2].clone() + s.clone()]
