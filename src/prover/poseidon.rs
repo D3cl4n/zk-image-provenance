@@ -420,7 +420,7 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
 
                 // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
-                    // E1 performing 8 RF rounds
+                    // E1 performing 4 RF rounds
                     block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // copy m0 into A24 for absorb
                     block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // copy m1 into A25 for absorb
                     self.chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
@@ -441,7 +441,7 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                     self.chip_config.s_i3.enable(&mut region, row_offset)?;
                     row_offset += 1;
 
-                    // E2 performing the final 8 RF rounds
+                    // E2 performing the final 4 RF rounds
                     self.chip_config.s_e2.enable(&mut region, row_offset)?;
                     row_offset += 1;
                 }
