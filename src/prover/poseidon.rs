@@ -411,9 +411,9 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
         layouter.assign_region(
             || "hash_region", |mut region| {
                 // init gate activation
-                region.assign_advice_from_constant(|| "s0", config.advice[19], row_offset, F::ZERO)?;
-                region.assign_advice_from_constant(|| "s0", config.advice[21], row_offset, F::ZERO)?; 
-                region.assign_advice_from_constant(|| "s0", config.advice[23], row_offset, F::ZERO)?; 
+                region.assign_advice_from_constant(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
+                region.assign_advice_from_constant(|| "s0", chip_config.advice[21], row_offset, F::ZERO)?; 
+                region.assign_advice_from_constant(|| "s0", chip_config.advice[23], row_offset, F::ZERO)?; 
                 self.config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
                 // mds multiplication of state and external matrix before permutation starts
@@ -421,33 +421,33 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
                     // E1 performing 8 RF rounds
-                    block[0].copy_advice(|| "m0", &mut region, config.advice[24], row_offset); // copy m0 into A24 for absorb
-                    block[1].copy_advice(|| "m1", &mut region, config.advice[25], row_offset); // copy m1 into A25 for absorb
-                    self.config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
+                    block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // copy m0 into A24 for absorb
+                    block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // copy m1 into A25 for absorb
+                    self.chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
                     row_offset += 1;
                     // I0 performing 14 RP rounds
-                    self.config.s_i0.enable(&mut region, row_offset)?;
+                    self.chip_config.s_i0.enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I1 performing 14 RP rounds
-                    self.config.s_i1.enable(&mut region, row_offset)?;
+                    self.chip_config.s_i1.enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I2 performing 14 RP rounds
-                    self.config.s_i2.enable(&mut region, row_offset)?;
+                    self.chip_config.s_i2.enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I3 performing the ast 14 RP rounds
-                    self.config.s_i3.enable(&mut region, row_offset)?;
+                    self.chip_config.s_i3.enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // E2 performing the final 8 RF rounds
-                    self.config.s_e2.enable(&mut region, row_offset)?;
+                    self.chip_config.s_e2.enable(&mut region, row_offset)?;
                     row_offset += 1;
                 }
 
                 // grab the final digest after permutation done over all blocks
-                self.config.s_digest.enable(&mut region, row_offset)?;
+                self.chip_config.s_digest.enable(&mut region, row_offset)?;
             }
         )
     }
