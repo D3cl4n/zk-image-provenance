@@ -392,7 +392,7 @@ fn mul_i_syn<F: PrimeField> (x: &[F; 3]) -> [F; 3] {
 // helper function for pow5 in synthesis
 fn pow5_syn<F: PrimeField> (x: F) -> (F, F) {
     let q = x.clone() * x.clone();
-    let b = q.clone() * q.clone() * x.clone()
+    let b = q.clone() * q.clone() * x.clone();
     (q, b)
 }
 
@@ -431,13 +431,12 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
         layouter.assign_region(
             || "hash_region", |mut region| {
                 let mut row_offset = 0;
-                // init gate activation
+                // init gate activation - assign [0, 0, 0] as the state prologue
                 region.assign_advice(|| "s0", chip_config.advice[19], row_offset, || Value::known(F::ZERO))?;
                 region.assign_advice(|| "s0", chip_config.advice[21], row_offset, || Value::known(F::ZERO))?; 
                 region.assign_advice(|| "s0", chip_config.advice[23], row_offset, || Value::known(F::ZERO))?; 
                 self.config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
-                // mds multiplication of state and external matrix before permutation starts
 
                 // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
