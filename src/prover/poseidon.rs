@@ -404,15 +404,20 @@ fn arc_syn<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
 
 
 // helper function for computing cell values for an E1 or E2 row
-fn external_row<F: PrimeField> (lanes: [F; 3], rcs: &[F]) -> [F; 24] {
+fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> [F; 24] {
     let mut cells = [F::ZERO; 24];
+    for r in 0..4 {
+        lanes = arc_syn(&lanes, &rcs[r*3..r*3+4]);
+        let after_sb: [(F, F); 3] = [pow5_syn(lanes[0]), pow5_syn(lanes[1]), pow5_syn(lanes[2])]; // (q, b) tuples
+        lanes = [after_sb[0].1, after_sb[1].1, after_sb[2].1];
+    }
 
     cells
 }
 
 
 // helper function for computing cell values for an internal row
-fn internal_row<F: PrimeField> (lanes: [F; 3], rcs: &[F]) -> [F; 31] {
+fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> [F; 31] {
     let mut cells = [F::ZERO; 31];
 
     cells
