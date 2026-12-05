@@ -407,9 +407,17 @@ fn arc_syn<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
 fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> [F; 24] {
     let mut cells = [F::ZERO; 24];
     for r in 0..4 {
+        let mut b_vals: [F; 3] = [F::ZERO; 3];
         lanes = arc_syn(&lanes, &rcs[r*3..r*3+4]);
         let after_sb: [(F, F); 3] = [pow5_syn(lanes[0]), pow5_syn(lanes[1]), pow5_syn(lanes[2])]; // (q, b) tuples
-        lanes = [after_sb[0].1, after_sb[1].1, after_sb[2].1];
+        b_vals = [after_sb[0].1, after_sb[1].1, after_sb[2].1];
+
+        // write updated values to cells
+        for i in 0..3 {
+            cells[r*i] = after_sb[i].0;
+            cells[r*i+1] = after_sb[i].1;
+        }
+        lanes = mul_e_syn(b_vals);
     }
 
     cells
