@@ -403,8 +403,8 @@ fn arc_syn<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
 }
 
 
-// helper function for computing cell values for an E1 or E2 row
-fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> [F; 24] {
+// helper function for computing cell values for an E1 or E2 row (returns cells and updated lanes)
+fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 24], [F; 3]) {
     let mut cells = [F::ZERO; 24];
     for r in 0..4 {
         let mut b_vals: [F; 3] = [F::ZERO; 3];
@@ -420,7 +420,7 @@ fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> [F; 24] {
         lanes = mul_e_syn(b_vals);
     }
 
-    cells
+    (cells, lanes)
 }
 
 
