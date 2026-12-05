@@ -478,64 +478,37 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                     // initial MDS multiplication 
                     let mut mds_out: [F; 3] = mul_e_syn(&[block[0], block[1], b_prev[2]]);
 
-                    for r in 0..4 { // 4 RF rounds
-                        let after_arc: [F; 3] = arc_syn(&mds_out); // TODO: need to get RCs in here somehow
-                        let after_sb: [(F, F); 3] = [pow5_syn(after_arc[0]), pow5_syn(after_arc[1]), pow5_syn(after_arc[2])];
-                        region.assign_advice(|| "q", chip_config.advice[r*2], row_offset, || Value::known(after_sb[0].0))?;
-                        region.assign_advice(|| "b", chip_config.advice[r*2], row_offset, || Value::known(after_sb[0].1))?;
-                        b_prev = [Value::known(after_sb[0].1), Value::known(after_sb[1].1), Value::known(after_sb[2].1)];
-                        mds_out = mul_e_syn(b_prev[0], b_prev[1], b_prev[2]);
-                    }
+                    // TODO: wire in external helper function here
                     
                     chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
                     row_offset += 1;
 
                     // I0 performing 14 RP rounds
-                    for r in 0..14 {
-                        // ARC
-                        // SB
-                        // ML
-                    }
+                    // TODO: wire in internal helper function here
 
                     chip_config.s_i[0].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I1 performing 14 RP rounds
-                    for r in 0..14 {
-                        // ARC
-                        // SB
-                        // ML
-                    }
+                    // TODO: wire in internal helper function here
 
                     chip_config.s_i[1].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I2 performing 14 RP rounds
-                    for r in 0..14 {
-                        // ARC
-                        // SB
-                        // ML
-                    }
+                    // TODO: wire in internal helper function here
 
                     chip_config.s_i[2].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // I3 performing the ast 14 RP rounds
-                    for r in 0..14 {
-                        // ARC
-                        // SB
-                        // ML
-                    }
+                    // TODO: wire in internal helper function here
 
                     chip_config.s_i[3].enable(&mut region, row_offset)?;
                     row_offset += 1;
 
                     // E2 performing the final 4 RF rounds
-                    for r in 0..4 {
-                        // ARC
-                        // SB
-                        // ML
-                    }
+                    // TODO: wire in external helper function here
 
                     chip_config.s_e2.enable(&mut region, row_offset)?;
                     // change b_prev to last b outputs here
