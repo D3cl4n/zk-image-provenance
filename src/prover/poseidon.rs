@@ -403,6 +403,22 @@ fn arc_syn<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
 }
 
 
+// helper function for computing cell values for an E1 or E2 row
+fn external_row<F: PrimeField> (lanes: [F; 3], rcs: &[F]) -> [F; 24] {
+    let mut cells = [F::ZERO; 24];
+
+    cells
+}
+
+
+// helper function for computing cell values for an internal row
+fn internal_row<F: PrimeField> (lanes: [F; 3], rcs: &[F]) -> [F; 31] {
+    let mut cells = [F::ZERO; 31];
+
+    cells
+}
+
+
 // trait for the sub-functions of the poseidon permutation
 pub trait Poseidon2Instructions<F: PrimeField>: Chip<F> {
     type Num;
