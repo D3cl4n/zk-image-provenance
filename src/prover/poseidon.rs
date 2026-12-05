@@ -443,18 +443,19 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
 
                 // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
-                    // initial MDS multiplication 
-                    let mut mds_out: [F; 3] = mul_e_syn(&[block[0], block[1], b_prev[2]]);
                     // E1 performing 4 RF rounds
                     block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // copy m0 into A24 for absorb
                     block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // copy m1 into A25 for absorb
+                    // initial MDS multiplication 
+                    let mut mds_out: [F; 3] = mul_e_syn(&[block[0], block[1], b_prev[2]]);
 
                     for r in 0..4 { // 4 RF rounds
-                        let after_arc: [F; 3] = arc_syn(&mds_out);
-                        let after_sb: [(F, F); 3] = [pow5_syn(after_arc[0], pow5_syn(after_arc[1]), pow5_syn(after_arc[2]))];
+                        let after_arc: [F; 3] = arc_syn(&mds_out); // TODO: need to get RCs in here somehow
+                        let after_sb: [(F, F); 3] = [pow5_syn(after_arc[0]), pow5_syn(after_arc[1]), pow5_syn(after_arc[2])];
                         region.assign_advice(|| "q", chip_config.advice[r*2], row_offset, || Value::known(after_sb[0].0))?;
                         region.assign_advice(|| "b", chip_config.advice[r*2], row_offset, || Value::known(after_sb[0].1))?;
-                        mds_out = mul_e_syn(&after_sb); // need to defer this for the last RF round in E1
+                        b_prev = [Value::known(after_sb[0].1), Value::known(after_sb[1].1), Value::known(after_sb[2].1)];
+                        mds_out = mul_e_syn(b_prev[0], b_prev[1], b_prev[2]);
                     }
                     
                     chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
