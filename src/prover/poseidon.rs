@@ -45,7 +45,8 @@ pub struct Poseidon2Chip<F: PrimeField> {
 
 // structure to hold the 6 rows for a permutation as a trace for synthesis
 struct Trace<F: PrimeField> {
-    rows: [[F; 31]; 6]
+    rows: [[F; 31]; 6],
+    last_b: [F; 3]
 }
 
 
@@ -452,12 +453,27 @@ fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 31], [F; 3
 
 // permutation trace helper using the external row / internal row helpers
 // trace of one block through one permutation
-fn permutation_trace<F: PrimeField> (b_prev: [F; 3], rc: [F; 80], m: [F; 2]) -> Trace<F> {
+fn permutation_trace<F: PrimeField> (b_prev: [F; 3], rcs: [F; 80], m: [F; 2]) -> Trace<F> {
     let mut rows: [[F; 31]; 6] = [[F::ZERO; 31]; 6];
-    let mut lanes = mul_e_syn(&b_prev); // finish previous block's MDS mul
-    lanes[0] += m[0];
-    lanes[1] += m[1];
-    let (e1, mut lanes) = 
+    let mut state = mul_e_syn(&b_prev); // finish previous block's MDS mul
+    state[0] += m[0];
+    state[1] += m[1];
+    let (e1, mut lanes) = external_row(mul_e_syn(&state), &rcs[0..12]); // do initial MDS mul here
+    rows[0][..24].copy_from_slice(&e1); // copy (q, b) tuples into trace row
+
+    for i in 0..4 { // RP rounds use round constants [24, 80)
+        let (int_cells, next) = internal_row(lanes, &rcs[24+14*i..24+14*(i+1)]);
+        rows[i+1] = int_cells;
+        lanes = next;
+    }
+
+    let (e2, _out) = external_row(lanes, &rcs[12..24]);
+    rows[5][..24].copy_from_slice(&e2);
+
+    Trace {
+        rows, 
+        last_b: [e2[19], e2[21], e2[23]] // last b values from E2 for next permutation
+    }
 }
 
 
