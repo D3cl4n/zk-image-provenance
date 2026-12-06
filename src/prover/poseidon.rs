@@ -506,59 +506,11 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
             || "hash_region", |mut region| {
                 let mut row_offset = 0;
                 // init gate activation - assign [0, 0, 0] as the state prologue
-                region.assign_advice(|| "s0", chip_config.advice[19], row_offset, || Value::known(F::ZERO))?;
-                region.assign_advice(|| "s1", chip_config.advice[21], row_offset, || Value::known(F::ZERO))?; 
-                region.assign_advice(|| "s2", chip_config.advice[23], row_offset, || Value::known(F::ZERO))?; 
+                region.assign_advice_from_constant(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
+                region.assign_advice_from_constant(|| "s1", chip_config.advice[21], row_offset, F::ZERO)?; 
+                region.assign_advice_from_constant(|| "s2", chip_config.advice[23], row_offset, F::ZERO)?; 
                 self.config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
-
-                // track the b values throughout the blocks being permuted
-                let mut b_prev: [Value<F>; 3] = [Value::known(F::ZERO); 3];
-
-                // for loop over each block - perform the Poseidon2 permutation
-                for block in blocks {
-                    // E1 performing 4 RF rounds
-                    // TODO: wire in external helper function here
-                    
-                    chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
-                    row_offset += 1;
-
-                    // I0 performing 14 RP rounds
-                    // TODO: wire in internal helper function here
-
-                    chip_config.s_i[0].enable(&mut region, row_offset)?;
-                    row_offset += 1;
-
-                    // I1 performing 14 RP rounds
-                    // TODO: wire in internal helper function here
-
-                    chip_config.s_i[1].enable(&mut region, row_offset)?;
-                    row_offset += 1;
-
-                    // I2 performing 14 RP rounds
-                    // TODO: wire in internal helper function here
-
-                    chip_config.s_i[2].enable(&mut region, row_offset)?;
-                    row_offset += 1;
-
-                    // I3 performing the ast 14 RP rounds
-                    // TODO: wire in internal helper function here
-
-                    chip_config.s_i[3].enable(&mut region, row_offset)?;
-                    row_offset += 1;
-
-                    // E2 performing the final 4 RF rounds
-                    // TODO: wire in external helper function here
-
-                    chip_config.s_e2.enable(&mut region, row_offset)?;
-                    // change b_prev to last b outputs here
-                    row_offset += 1;
-                }
-
-                // grab the final digest after permutation done over all blocks
-                chip_config.s_digest.enable(&mut region, row_offset - 1)?;
-
-                Ok(()) // TODO: return the digest cell
             }
         )
     }
