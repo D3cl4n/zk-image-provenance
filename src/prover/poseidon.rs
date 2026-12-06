@@ -39,6 +39,7 @@ pub struct Poseidon2ChipConfig {
 #[derive(Clone, Debug)]
 pub struct Poseidon2Chip<F: PrimeField> {
     config: Poseidon2ChipConfig,
+    rcs: [F; 80],
     _marker: PhantomData<F>
 }
 
@@ -517,6 +518,12 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 for block in blocks {
                     block[0].copy_advice(|| "m0", chip_config.advice[24], row_offset)?; // absorb m0
                     block[1].copy_advice(|| "m1", chip_config.advice[25], row_offset)?; // absorb m1
+
+                    // compute the permutation for the block in one call to permutation_trace
+                    let trace = b_prev
+                        .zip(block[0].value().copied())
+                        .zip(block[1].value().copied())
+                        .map(|((bp, m0), m1)| permutation_trace(bp, [m0, m1], &self.rcs));
                 }
             }
         )
