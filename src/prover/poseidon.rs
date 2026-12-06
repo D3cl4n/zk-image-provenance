@@ -478,6 +478,20 @@ fn permutation_trace<F: PrimeField> (b_prev: [F; 3], rcs: [F; 80], m: [F; 2]) ->
 }
 
 
+// implement private functions for the chip
+impl<F: PrimeField> Poseidon2Chip<F> {
+    // take a permutation trace for a block and write it into the region, activating selectors
+    fn assign_block(
+        &self,
+        region: &mut Region<'_, F>,
+        row_offset: usize,
+        trace: &Value<Trace<F>>
+    ) -> Result<(), Error> {
+        
+    }
+}
+
+
 // trait for the sub-functions of the poseidon permutation
 pub trait Poseidon2Instructions<F: PrimeField>: Chip<F> {
     type Num;
