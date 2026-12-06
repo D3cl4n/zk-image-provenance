@@ -435,10 +435,10 @@ fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 24], [F; 3
 
 // helper function for computing cell values for an internal row (returns cells and updated lanes)
 fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 31], [F; 3]) {
-    let mut cells = [F::ZERO; 28];
+    let mut cells = [F::ZERO; 31];
     let mut rc_ctr: usize = 0;
     for r in 0..14 {
-        let after_sb = pow5_syn(lanes[0] + rc[rc_ctr]);
+        let after_sb = pow5_syn(lanes[0] + rcs[rc_ctr]);
         let q_val = after_sb.0;
         let b_val = after_sb.1;
         lanes = mul_i_syn(&[b_val, lanes[1], lanes[2]]);
