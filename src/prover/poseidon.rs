@@ -511,6 +511,13 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 region.assign_advice_from_constant(|| "s2", chip_config.advice[23], row_offset, F::ZERO)?; 
                 self.config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
+
+                // track the last b values from the previous permutation ([0, 0, 0] for first block)
+                let mut b_prev: Value<[F; 3]> = Value::known([F::ZERO; 3]);
+                for block in blocks {
+                    block[0].copy_advice(|| "m0", chip_config.advice[24], row_offset)?; // absorb m0
+                    block[1].copy_advice(|| "m1", chip_config.advice[25], row_offset)?; // absorb m1
+                }
             }
         )
     }
