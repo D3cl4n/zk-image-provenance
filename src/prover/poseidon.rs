@@ -397,8 +397,8 @@ fn pow5_syn<F: PrimeField> (x: F) -> (F, F) {
 }
 
 
-// helper function for ARC in synthesis
-fn arc_syn<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
+// helper function for ARC RF round in synthesis
+fn arc_syn_rf<F: PrimeField> (x: &[F; 3], rc: &[F; 3]) -> [F; 3] {
     [x[0].clone() + rc[0].clone(), x[1].clone() + rc[1].clone(), x[2].clone() + rc[2].clone()]
 }
 
@@ -408,7 +408,7 @@ fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 24], [F; 3
     let mut cells = [F::ZERO; 24];
     let mut rc_ctr: usize = 0;
     for r in 0..4 {
-        lanes = arc_syn(&lanes, &[rcs[rc_ctr], rcs[rc_ctr+1], rcs[rc_ctr+2]]);
+        lanes = arc_syn_rf(&lanes, &[rcs[rc_ctr], rcs[rc_ctr+1], rcs[rc_ctr+2]]);
         let after_sb: [(F, F); 3] = [pow5_syn(lanes[0]), pow5_syn(lanes[1]), pow5_syn(lanes[2])]; // (q, b) tuples
         let q_vals: [F; 3] = [after_sb[0].0, after_sb[1].0, after_sb[2].0];
         let b_vals: [F; 3] = [after_sb[0].1, after_sb[1].1, after_sb[2].1];
@@ -431,7 +431,13 @@ fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 28], [F; 3
     let mut cells = [F::ZERO; 28];
     let mut rc_ctr: usize = 0;
     for r in 0..14 {
-        let mut b_vals: [F; 3] = [F::ZERO; 3];
+        let after_sb = pow5_syn(lanes[0] + rc[rc_ctr]);
+        let q_val = after_sb.0;
+        let b_val = after_sb.1;
+        lanes = mul_e_syn(&[b_val, lanes[1], lanes[2]]);
+        rc_ctr += 1;
+        cells[r*2] = q_val;
+        cells[r*2+1] = b_val;
     }
 
     (cells, lanes)
