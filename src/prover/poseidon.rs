@@ -43,6 +43,12 @@ pub struct Poseidon2Chip<F: PrimeField> {
 }
 
 
+// structure to hold the 6 rows for a permutation as a trace for synthesis
+struct Trace<F: PrimeField> {
+    rows: [[F; 31]; 6]
+}
+
+
 // implement the Chip trait for the PoseidonChip
 impl<F: PrimeField> Chip<F> for Poseidon2Chip<F> {
     type Config = Poseidon2ChipConfig;
@@ -427,20 +433,31 @@ fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 24], [F; 3
 
 
 // helper function for computing cell values for an internal row (returns cells and updated lanes)
-fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 28], [F; 3]) {
+fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 31], [F; 3]) {
     let mut cells = [F::ZERO; 28];
     let mut rc_ctr: usize = 0;
     for r in 0..14 {
         let after_sb = pow5_syn(lanes[0] + rc[rc_ctr]);
         let q_val = after_sb.0;
         let b_val = after_sb.1;
-        lanes = mul_e_syn(&[b_val, lanes[1], lanes[2]]);
+        lanes = mul_i_syn(&[b_val, lanes[1], lanes[2]]);
         rc_ctr += 1;
-        cells[r*2] = q_val;
-        cells[r*2+1] = b_val;
+        cells[3+r*2] = q_val;
+        cells[4+r*2] = b_val;
     }
 
     (cells, lanes)
+}
+
+
+// permutation trace helper using the external row / internal row helpers
+// trace of one block through one permutation
+fn permutation_trace<F: PrimeField> (b_prev: [F; 3], rc: [F; 80], m: [F; 2]) -> Trace<F> {
+    let mut rows: [[F; 31]; 6] = [[F::ZERO; 31]; 6];
+    let mut lanes = mul_e_syn(&b_prev); // finish previous block's MDS mul
+    lanes[0] += m[0];
+    lanes[1] += m[1];
+    let (e1, mut lanes) = 
 }
 
 
@@ -485,11 +502,6 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 // for loop over each block - perform the Poseidon2 permutation
                 for block in blocks {
                     // E1 performing 4 RF rounds
-                    block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // copy m0 into A24 for absorb
-                    block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // copy m1 into A25 for absorb
-                    // initial MDS multiplication 
-                    let mut mds_out: [F; 3] = mul_e_syn(&[block[0], block[1], b_prev[2]]);
-
                     // TODO: wire in external helper function here
                     
                     chip_config.s_e1.enable(&mut region, row_offset)?; // enable E1 once m0 and m1 are copied in
