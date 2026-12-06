@@ -490,6 +490,14 @@ impl<F: PrimeField> Poseidon2Chip<F> {
         let chip_config = &self.config();
         let row_selectors = [chip_config.s_e1, chip_config.s_i0, chip_config.s_i1, chip_config.s_i2, chip_config.s_i3, chip_config.s_e2];
         for i in 0..6 { // for loop of 6 iterations for the 6 rows needed to hold the permutation
+            let n_cols = if r == 0 || r == 5 { 24 } else { 31 }; // number of columns for RF and RP rounds differs
+            for j in 0..n_cols {
+                region.assign_advice(
+                    || "cell", 
+                    chip_config.advice[j], 
+                    offset + i, 
+                    || trace.as_ref().map(|t| ))?;
+            }
             row_selectors[i].enable(region, row_offset + i)?;
         }
     }
