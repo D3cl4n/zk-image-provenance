@@ -408,29 +408,33 @@ fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 24], [F; 3
     let mut cells = [F::ZERO; 24];
     let mut rc_ctr: usize = 0;
     for r in 0..4 {
-        let mut b_vals: [F; 3] = [F::ZERO; 3];
         lanes = arc_syn(&lanes, &[rcs[rc_ctr], rcs[rc_ctr+1], rcs[rc_ctr+2]]);
         let after_sb: [(F, F); 3] = [pow5_syn(lanes[0]), pow5_syn(lanes[1]), pow5_syn(lanes[2])]; // (q, b) tuples
-        b_vals = [after_sb[0].1, after_sb[1].1, after_sb[2].1];
+        let q_vals: [F; 3] = [after_sb[0].0, after_sb[1].0, after_sb[2].0];
+        let b_vals: [F; 3] = [after_sb[0].1, after_sb[1].1, after_sb[2].1];
+        lanes = mul_e_syn(&b_vals);
         rc_ctr += 3;
 
         // write updated values to cells
         for i in 0..3 {
-            cells[r*i] = after_sb[i].0;
-            cells[r*i+1] = after_sb[i].1;
+            cells[6*r+i*2] = q_vals[i];
+            cells[6*r+i*2+1] = b_vals[i];
         }
-        lanes = mul_e_syn(&b_vals);
     }
 
     (cells, lanes)
 }
 
 
-// helper function for computing cell values for an internal row
-fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> [F; 31] {
-    let mut cells = [F::ZERO; 31];
+// helper function for computing cell values for an internal row (returns cells and updated lanes)
+fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 28], [F; 3]) {
+    let mut cells = [F::ZERO; 28];
+    let mut rc_ctr: usize = 0;
+    for r in 0..14 {
+        let mut b_vals: [F; 3] = [F::ZERO; 3];
+    }
 
-    cells
+    (cells, lanes)
 }
 
 
