@@ -336,7 +336,7 @@ fn create_digest_gate<F: PrimeField>(
 impl<F: PrimeField> Poseidon2Chip<F> {
     // constructor
     pub fn construct(config: <Self as Chip<F>>::Config) -> Self {
-        Poseidon2Chip { config, _marker: PhantomData }
+        Poseidon2Chip { config, rcs: get_rcs::<F>(), _marker: PhantomData }
     }
 
     // configure the chip with all the gates and constraints
