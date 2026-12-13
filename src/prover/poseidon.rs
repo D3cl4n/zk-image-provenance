@@ -496,7 +496,7 @@ impl<F: PrimeField> Poseidon2Chip<F> {
                     || "cell", 
                     chip_config.advice[j], 
                     row_offset + i, 
-                    || trace.rows[i][j])?;
+                    || trace.as_ref().rows[i][j])?;
             }
             row_selectors[i].enable(region, row_offset + i)?;
         }
