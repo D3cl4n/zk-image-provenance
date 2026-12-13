@@ -576,4 +576,26 @@ mod tests {
     use super::*;
     use ff::PrimeField;
     use halo2_proofs::{circuit::SimpleFloorPlanner, dev::MockProver, pasta::Fp, plonk::Circuit};
+
+    // structure for the Poseidon2 circuit
+    #[derive(Default)]
+    struct Poseidon2Circuit {
+        blocks: Vec<[Value<Fp>; 2]> // all the blocks to be absorbed and permuted
+    }
+
+    impl Circuit<Fp> for Poseidon2Circuit {
+        type Config = Poseidon2ChipConfig;
+        type FloorPlanner = SimpleFloorPlanner;
+
+        fn without_witness(&self) -> Self {
+            Self::defualt()
+        }
+
+        fn configure(meta: &mut ConstraintSystem<Fp>) -> Self::Config {
+            let advice: [Column<Advice>; 31] = core::array::from_fn(|_| meta.advice_column());
+            let instance = meta.instance_column();
+            let rcs = get_rcs::<Fp>();
+            let chip_config = Poseidon2Chip::<Fp>::configure(meta, advice, instance, &rcs);
+        }
+    }
 }
