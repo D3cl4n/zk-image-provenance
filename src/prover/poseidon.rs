@@ -490,7 +490,7 @@ impl<F: PrimeField> Poseidon2Chip<F> {
         let chip_config = &self.config();
         let row_selectors = [chip_config.s_e1, chip_config.s_i[0], chip_config.s_i[1], chip_config.s_i[2], chip_config.s_i[3], chip_config.s_e2];
         for i in 0..6 { // for loop of 6 iterations for the 6 rows needed to hold the permutation
-            let n_cols = if r == 0 || r == 5 { 24 } else { 31 }; // number of columns for RF and RP rounds differs
+            let n_cols = if i == 0 || i == 5 { 24 } else { 31 }; // number of columns for RF and RP rounds differs
             for j in 0..n_cols {
                 region.assign_advice(
                     || "cell", 
@@ -542,8 +542,8 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 // track the last b values from the previous permutation ([0, 0, 0] for first block)
                 let mut b_prev: Value<[F; 3]> = Value::known([F::ZERO; 3]);
                 for block in blocks {
-                    block[0].copy_advice(|| "m0", chip_config.advice[24], row_offset)?; // absorb m0
-                    block[1].copy_advice(|| "m1", chip_config.advice[25], row_offset)?; // absorb m1
+                    block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // absorb m0
+                    block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // absorb m1
 
                     // compute the permutation for the block in one call to permutation_trace
                     let trace = b_prev
