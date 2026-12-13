@@ -554,8 +554,13 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                         .map(|((bp, m0), m1)| permutation_trace(bp, self.rcs, [m0, m1]));
 
                     self.assign_block(&mut region, row_offset, &trace)?;
+                    b_prev = trace.as_ref().map(|t|, t.last_b);
                     row_offset += 6;
                 }
+
+                let last = row_offset - 1; // row where the digest lives once all blocks are permuted
+                let digest_val = b_prev.map(|b|, mul_e_syn(&b)[0]); // do last MDS mul and grab 1st element
+                let digest_cell = 
                 Ok(())
             }
         )
