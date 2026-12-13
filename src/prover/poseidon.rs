@@ -552,7 +552,7 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                         .zip(block[0].value().copied())
                         .zip(block[1].value().copied())
                         .map(|((bp, m0), m1)| permutation_trace(bp, self.rcs, [m0, m1]));
-                        
+
                     self.assign_block(&mut region, row_offset, &trace)?;
                     b_prev = trace.as_ref().map(|t| t.last_b);
                     row_offset += 6;
@@ -568,3 +568,12 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
         )
     }
 } 
+
+
+// test cases to ensure Poseidon2 is correctly implemented 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ff::PrimeField;
+    use halo2_proofs::{circuit::SimpleFloorPlanner, dev::MockProver, pasta::Fp, plonk::Circuit};
+}
