@@ -310,7 +310,7 @@ fn create_e2_gate<F: PrimeField> (
 */
 fn create_digest_gate<F: PrimeField>(
     meta: &mut ConstraintSystem<F>, 
-    advice: [Column<Advice>; 4], // pass A19, A21, A23 here
+    advice: [Column<Advice>; 4], // pass A19, A21, A23, A24 here
     instance: Column<Instance>, 
     s_digest: Selector
 ) {
@@ -537,7 +537,7 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 region.assign_advice_from_constant(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
                 region.assign_advice_from_constant(|| "s1", chip_config.advice[21], row_offset, F::ZERO)?; 
                 region.assign_advice_from_constant(|| "s2", chip_config.advice[23], row_offset, F::ZERO)?; 
-                self.config.s_init.enable(&mut region, row_offset)?;
+                chip_config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
 
                 // track the last b values from the previous permutation ([0, 0, 0] for first block)
@@ -560,8 +560,10 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
 
                 let last = row_offset - 1; // row where the digest lives once all blocks are permuted
                 let digest_val = b_prev.map(|b|, mul_e_syn(&b)[0]); // do last MDS mul and grab 1st element
-                let digest_cell = 
-                Ok(())
+                let digest_cell = region.assign_advice(|| "digest", chip_config.advice[24], last, || digest_val)?;
+                chip_config.s_digest.enable(&mut region, last)?;
+
+                Ok(digest_cell)
             }
         )
     }
