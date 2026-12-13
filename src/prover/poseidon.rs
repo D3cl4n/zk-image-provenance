@@ -485,7 +485,7 @@ impl<F: PrimeField> Poseidon2Chip<F> {
         &self,
         region: &mut Region<'_, F>,
         row_offset: usize,
-        trace: &Value<Trace<F>>
+        trace: &Trace<F>
     ) -> Result<(), Error> {
         let chip_config = &self.config();
         let row_selectors = [chip_config.s_e1, chip_config.s_i[0], chip_config.s_i[1], chip_config.s_i[2], chip_config.s_i[3], chip_config.s_e2];
@@ -496,10 +496,11 @@ impl<F: PrimeField> Poseidon2Chip<F> {
                     || "cell", 
                     chip_config.advice[j], 
                     row_offset + i, 
-                    || trace.as_ref().rows[i][j])?;
+                    || Value::known(trace.rows[i][j]))?; // write value into circuit at needed position
             }
             row_selectors[i].enable(region, row_offset + i)?;
         }
+        Ok(())
     }
 }
 
