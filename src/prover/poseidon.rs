@@ -543,6 +543,7 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                 // track the last b values from the previous permutation ([0, 0, 0] for first block)
                 let mut b_prev: Value<[F; 3]> = Value::known([F::ZERO; 3]);
                 for block in blocks {
+                    // using copy_advice copies block[0/1] cell value into A24/25 and constrains equal
                     block[0].copy_advice(|| "m0", &mut region, chip_config.advice[24], row_offset)?; // absorb m0
                     block[1].copy_advice(|| "m1", &mut region, chip_config.advice[25], row_offset)?; // absorb m1
 
@@ -551,6 +552,9 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                         .zip(block[0].value().copied())
                         .zip(block[1].value().copied())
                         .map(|((bp, m0), m1)| permutation_trace(bp, self.rcs, [m0, m1]));
+
+                    self.assign_block(&mut region, row_offset, &trace)?;
+                    row_offset += 6;
                 }
                 Ok(())
             }
