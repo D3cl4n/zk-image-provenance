@@ -549,8 +549,9 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
                     let trace = b_prev
                         .zip(block[0].value().copied())
                         .zip(block[1].value().copied())
-                        .map(|((bp, m0), m1)| permutation_trace(bp, [m0, m1], &self.rcs));
+                        .map(|((bp, m0), m1)| permutation_trace(bp, self.rcs, [m0, m1]));
                 }
+                Ok(())
             }
         )
     }
