@@ -596,6 +596,8 @@ mod tests {
             let instance = meta.instance_column();
             let rcs = get_rcs::<Fp>();
             let chip_config = Poseidon2Chip::<Fp>::configure(meta, advice, instance, &rcs);
+
+            chip_config
         }
     }
 }
