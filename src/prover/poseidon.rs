@@ -591,6 +591,7 @@ mod tests {
             Self::defualt()
         }
 
+        // configure the circuit with the Poseidon2Chip
         fn configure(meta: &mut ConstraintSystem<Fp>) -> Self::Config {
             let advice: [Column<Advice>; 31] = core::array::from_fn(|_| meta.advice_column());
             let instance = meta.instance_column();
@@ -598,6 +599,11 @@ mod tests {
             let chip_config = Poseidon2Chip::<Fp>::configure(meta, advice, instance, &rcs);
 
             chip_config
+        }
+
+        // syntesize the circuit
+        fn synthesize(&self, config: Self::Config, mut layouter: impl Layouter<Fp>) -> Result<(), Error> {
+            let chip = Poseidon2Chip::<Fp>::construct(config);
         }
     }
 }
