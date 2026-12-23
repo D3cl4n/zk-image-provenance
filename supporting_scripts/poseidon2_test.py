@@ -166,6 +166,15 @@ class Poseidon2:
     # squeeze state[0] as output
     def squeeze(self):
         return self.state[0]
+
+    # pad a message to the next multiple of the rate
+    def pad(self, message):
+        message.append(self.field_p(1))
+        rem = len(message) % self.r
+        if rem != 0:
+            message.extend([self.field_p(0)] * (self.r - rem))
+
+        return message
         
     # hash given a padded and packed preimage
     def hash(self, preimage_blocks):
@@ -178,6 +187,7 @@ class Poseidon2:
 
 # test cases
 def test_permutation():
+    print("[1] First test using KATS input on permutation only")
     poseidon2 = Poseidon2(P, 128, ALPHA, T-1, T, RF, RP, MDS_E, MDS_I, ROUND_CONSTANTS)
     kats_input_vec = [poseidon2.field_p(0), poseidon2.field_p(1), poseidon2.field_p(2)]
     expected_output = [
@@ -191,6 +201,18 @@ def test_permutation():
 
     assert poseidon2.state == expected_output
 
+    print("[2] Second test for entire hash no padding")
+    message = [poseidon2.field_p(0), poseidon2.field_p(1), poseidon2.field_p(2), poseidon2.field_p(3)]
+    message = poseidon2.pad(message)
+    digest = poseidon2.hash([message[i:i+poseidon2.r] for i in range(0, len(message), poseidon2.r)])
+    print(f"\t[*] Digest: {hex(digest)}")
+
+
+    print("[3] Third test for entire hash with padding")
+    message = [poseidon2.field_p(0), poseidon2.field_p(1), poseidon2.field_p(2), poseidon2.field_p(3), poseidon2.field_p(4)]
+    message = poseidon2.pad(message)
+    digest = poseidon2.hash([message[i:i+2] for i in range(0, len(message), poseidon2.r)])
+    print(f"\t[*] Digest: {hex(digest)}")
 
 
 if __name__ == '__main__':
