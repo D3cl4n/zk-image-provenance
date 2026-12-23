@@ -1,6 +1,4 @@
-mod png;
 mod prover;
-mod verifier;
 
 
 // main function
