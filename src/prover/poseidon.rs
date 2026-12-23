@@ -587,7 +587,7 @@ mod tests {
         type Config = Poseidon2ChipConfig;
         type FloorPlanner = SimpleFloorPlanner;
 
-        fn without_witness(&self) -> Self {
+        fn without_witnesses(&self) -> Self {
             Self::defualt()
         }
 
@@ -604,6 +604,7 @@ mod tests {
         // syntesize the circuit
         fn synthesize(&self, config: Self::Config, mut layouter: impl Layouter<Fp>) -> Result<(), Error> {
             let chip = Poseidon2Chip::<Fp>::construct(config);
+            let block: [Fp; 2] = []
         }
     }
 }
