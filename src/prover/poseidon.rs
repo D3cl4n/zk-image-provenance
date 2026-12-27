@@ -438,6 +438,9 @@ fn external_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 24], [F; 3
 fn internal_row<F: PrimeField> (mut lanes: [F; 3], rcs: &[F]) -> ([F; 31], [F; 3]) {
     let mut cells = [F::ZERO; 31];
     let mut rc_ctr: usize = 0;
+
+    // write the checkpoint values into A0, A1, A3
+    cells[..3].copy_from_slice(&lanes);
     for r in 0..14 {
         let after_sb = pow5_syn(lanes[0] + rcs[rc_ctr]);
         let q_val = after_sb.0;
@@ -534,9 +537,9 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
             || "hash_region", |mut region| {
                 let mut row_offset = 0;
                 // init gate activation - assign [0, 0, 0] as the state prologue
-                region.assign_advice_from_constant(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
-                region.assign_advice_from_constant(|| "s1", chip_config.advice[21], row_offset, F::ZERO)?; 
-                region.assign_advice_from_constant(|| "s2", chip_config.advice[23], row_offset, F::ZERO)?; 
+                region.assign_advice(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
+                region.assign_advice(|| "s1", chip_config.advice[21], row_offset, F::ZERO)?; 
+                region.assign_advice(|| "s2", chip_config.advice[23], row_offset, F::ZERO)?; 
                 chip_config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
 
