@@ -10,6 +10,9 @@ use crate::prover::number::Number;
 // load round constants at compile time using macro
 include!("rc_limbs.rs");
 
+// number of variables in the basis
+const NB: usize = 17;
+
 // helper function to convert round constant limbs into flat list of field elements
 fn get_rcs<F: PrimeField>() -> [F; 80] {
     core::array::from_fn(|i| { // collect all field elements after finished indexing lists of limbs using i
@@ -80,10 +83,37 @@ fn mul_me<F: PrimeField>(x: &[Expression<F>; 3]) -> [Expression<F>; 3] {
 }
 
 
-// helper fuction of MixLayer (ML) using the circuit matrix for internal rounds
-fn mul_mi<F: PrimeField>(x: &[Expression<F>; 3]) -> [Expression<F>; 3] {
-    let s = x[0].clone() + x[1].clone() + x[2].clone();
-    [x[0].clone() + s.clone(), x[1].clone() + s.clone(), x[2].clone() + x[2].clone() + s.clone()]
+/* helper fuction of MixLayer (ML) using the circuit matrix for internal rounds, uses coefficient vectors
+*  Arguments: x -> three coefficient vectors each holding NB=17 field elements
+*  Returns: the three coefficient vectors representing the lane values after MDS multiplication
+*  Notes: basis variables are cell values so with 17 basis variables that is A0, A1, A2, b0, b1, ..., b13
+*  Notes: we use 17 basis variables since an internal row is 3 checkpoint values + 14 SB outputs 
+*/
+fn mul_mi_coeffs<F: PrimeField>(x: &[[F; NB]; 3]) -> [[F; NB]; 3] {
+    let mut out = [[F::ZERO; NB]; 3];
+    // for loop with i iterating over every coefficient position
+    for i in 0..NB {
+        let s = x[0][i] + x[1][i] + x[2][i]; // the sum of coefficients for the ith variable
+        out[0][i] = x[0][i] + s;
+        out[1][i] = x[1][i] + s;
+        out[2][i] = x[2][i] + x[2][i] + s;
+    }
+    out
+}
+
+
+// construct the lanes as coefficient vectors and compute the 14 internal rounds 
+fn internal_form<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
+    let mut lanes = [[F; NB]; 3];
+    for i in 0..3 {
+        lanes[i][i] = F::ONE; // lane0 is A0 so we set the A0 coefficient to 1, lane1 is A1 so we set A1 coefficient to 1 etc,
+    }
+
+    let mut linear_forms = vec![lanes]; // the linear forms start with the 3 lanes
+    for i in 0..14 { // for loop over 14 internal rounds
+        let mut x = lanes; 
+
+    }
 }
 
 
