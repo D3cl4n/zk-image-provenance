@@ -295,38 +295,21 @@ fn create_i0_gate<F: PrimeField>(
 * Constraints: q = a^{2} constrained, b = q^{2}*a constrained, a is an ARC/ML function of previous cells
 */
 fn create_int_gate<F: PrimeField> (
-    meta: &mut ConstraintSystem<F>, 
+    meta: &mut ConstraintSystem<F>,
     advice: [Column<Advice>; 31],
     s_int: Selector,
     rc: &[F]
 ) {
     meta.create_gate("int_gate", |meta| {
-        let s_int = meta.query_selector(s_int);
+        let s = meta.query_selector(s_int);
         let start = recompute_end_lanes(meta, advice, Rotation::prev());
-        let mut lanes_cur = [ // A0, A1, A2 hold MDS(A19_prev, A21_prev, A23_prev)
-            adv(meta, advice[0], Rotation::cur()),
-            adv(meta, advice[1], Rotation::cur()),
-            adv(meta, advice[2], Rotation::cur())
-        ];
-
-        // constraints for the internal gate(s)
+ 
         let mut constraints = vec![];
-        for i in 0..3 { // 3 constraints for A0, A1, A2 <-> reconstruct_end_lanes()
-            constraints.push(s_int.clone() * (lanes_cur[i].clone() - start[i].clone()));
+        for i in 0..3 {
+            let ck = adv(meta, advice[i], Rotation::cur());
+            constraints.push(s.clone() * (ck - start[i].clone()));
         }
-
-        // 14 internal RP rounds 
-        for i in 0..14 {
-            let a = lanes_cur[0].clone() + Expression::Constant(rc[i]); // ARC
-            let a_sq = adv(meta, advice[3 + 2*i], Rotation::cur()); // a_sq stored in A3, b stored in A4 and so on
-            let b = adv(meta, advice[3 + 2*i + 1], Rotation::cur());
-
-            // 28 constraints, 2 per RP round performed
-            constraints.push(s_int.clone() * (a_sq.clone() - a.clone() * a.clone()));
-            constraints.push(s_int.clone() * (b.clone() - a_sq.clone() * a_sq.clone() * a.clone()));
-
-            if i < 13 { lanes_cur = mul_mi(&[b, lanes_cur[1].clone(), lanes_cur[2].clone()]); } // deferred to next gate for last RP round
-        }
+        internal_round_constraints(meta, advice, &s, rc, &mut constraints);
         constraints
     });
 }
