@@ -112,7 +112,10 @@ fn internal_form<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
     let mut linear_forms = vec![lanes]; // the linear forms start with the 3 lanes
     for i in 0..14 { // for loop over 14 internal rounds
         let mut x = lanes; 
-
+        x[0] = [F::ZERO; NB]; 
+        x[0][3 + j] =  F::ONE; // in each round, set coefficient of b_{j} to 1 so lane0 becomes the output b_{j}
+        lanes = mul_mi_coeffs(&x); // apply ML for round j
+        linear_forms.push(lanes); // store the results of round j's ML transformation 
     }
 }
 
