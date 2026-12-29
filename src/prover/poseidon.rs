@@ -306,8 +306,8 @@ fn create_int_gate<F: PrimeField> (
  
         let mut constraints = vec![];
         for i in 0..3 {
-            let ck = adv(meta, advice[i], Rotation::cur());
-            constraints.push(s.clone() * (ck - start[i].clone()));
+            let check_cell = adv(meta, advice[i], Rotation::cur());
+            constraints.push(s.clone() * (check_cell - start[i].clone()));
         }
         internal_round_constraints(meta, advice, &s, rc, &mut constraints);
         constraints
