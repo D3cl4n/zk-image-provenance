@@ -158,6 +158,31 @@ fn recompute_end_lanes<F: PrimeField>(meta: &mut VirtualCells<F>, advice: [Colum
 }
 
 
+/* Construct the constraints for an internal round
+*  Arguments: meta -> planner over virtual cells
+              cols -> 31 advice columns
+              s    -> expression for the gate's selector
+              rcs  -> the 14 round constants needed (one per internal round)
+              constraints -> vector of constraints to add to
+*  Returns:
+*/
+fn compute_internal_constraints<F: PrimeField>(
+    meta: &mut VirtualCells<F>, 
+    cols: [Column<Advice>; 31], 
+    s: &Expression<F>, 
+    rcs: &[F],
+    constraints: &mut Vec<Expression<F>>) {
+        let basis = construct_basis(meta, &cols, rot);
+        let linear_forms = internal_forms::<F>();
+        for i in 0..14 {
+            let a = lin(&basis, linear_forms[i][0]) + Expression::Constant(rcs[i]); // round i lane0 + RC
+            let q = adv(meta, advice[3 + 2 * j], Rotation::cur());
+            let b = basis[3 + j].clone();
+            constraints.push(s.clone() * (q.clone() - a.clone() * a.clone()));
+            constraints.push(s.clone() * (b - q.clone() * q * a));
+        }
+    }
+
 /*
 * Gate Purpose: bake in the initial absorb for the t lanes to values [0, 0, 0] and constrain the values
 * Columns used: adv0 -> lane0, adv1 -> lane1, adv2 -> lane2
