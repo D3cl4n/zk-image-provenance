@@ -103,7 +103,7 @@ fn mul_mi_coeffs<F: PrimeField>(x: &[[F; NB]; 3]) -> [[F; NB]; 3] {
 
 
 // construct the lanes as coefficient vectors and compute the 14 internal rounds 
-fn internal_form<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
+fn internal_forms<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
     let mut lanes = [[F; NB]; 3];
     for i in 0..3 {
         lanes[i][i] = F::ONE; // lane0 is A0 so we set the A0 coefficient to 1, lane1 is A1 so we set A1 coefficient to 1 etc,
@@ -151,17 +151,10 @@ fn construct_basis<F: PrimeField>(meta: &mut VirtualCells<F>, cols: &[Column<Adv
 
 
 // helper function to recompute lane values given starting lanes, and b cells (from S-Box outputs)
-fn recompute_end_lanes<F: PrimeField>(
-    meta: &mut VirtualCells<F>, 
-    advice: [Column<Advice>; 31], 
-    rot: Rotation
-) -> [Expression<F>; 3] {
-    let mut lanes = [adv(meta, advice[0], rot), adv(meta, advice[1], rot), adv(meta, advice[2], rot)];
-    for i in 0..14 {
-        let b = adv(meta, advice[4 + 2*i], rot);
-        lanes = mul_mi(&[b, lanes[1].clone(), lanes[2].clone()]);
-    }
-    lanes
+fn recompute_end_lanes<F: PrimeField>(meta: &mut VirtualCells<F>, advice: [Column<Advice>; 31], rot: Rotation) -> [Expression<F>; 3] {
+    let basis = construct_basis(meta, &advice, rot);
+    let end_form = internal_forms::<F>()[14]; // grab the final linear combinations after the 14th internal round is done
+    [lin(&basis, &end[0]), lin(&basis, &end[1]), lin(&basis, &end[2])] // return expressions for each lane after the 14 rounds are done
 }
 
 
