@@ -275,30 +275,14 @@ fn create_i0_gate<F: PrimeField>(
             adv(meta, advice[23], Rotation::prev())
         ];
         let start = mul_me(&b_prev); // complete last ML which was deferred from E1 to here
-        let mut lanes_cur = [ // A0, A1, A2 hold MDS(A19_prev, A21_prev, A23_prev)
-            adv(meta, advice[0], Rotation::cur()),
-            adv(meta, advice[1], Rotation::cur()),
-            adv(meta, advice[2], Rotation::cur())
-        ];
-
         // constraints for the I0 gate
         let mut constraints = vec![];
         for i in 0..3 { // 3 constraints for A0, A1, A2 <-> A19, A21, A23 (previous row, MDS multiplied)
-            constraints.push(s_i0.clone() * (lanes_cur[i].clone() - start[i].clone()));
+            let check_cell = adv(meta, advice[i], Rotation::cur());
+            constraints.push(s_i0.clone() * (check_cell - start[i].clone()));
         }
 
-        // 14 internal RP rounds 
-        for i in 0..14 {
-            let a = lanes_cur[0].clone() + Expression::Constant(rc[i]); // ARC
-            let a_sq = adv(meta, advice[3 + 2*i], Rotation::cur()); // a_sq stored in A3, b stored in A4 and so on
-            let b = adv(meta, advice[3 + 2*i + 1], Rotation::cur());
-
-            // 28 constraints, 2 per RP round performed
-            constraints.push(s_i0.clone() * (a_sq.clone() - a.clone() * a.clone()));
-            constraints.push(s_i0.clone() * (b.clone() - a_sq.clone() * a_sq.clone() * a.clone()));
-
-            if i < 13 { lanes_cur = mul_mi(&[b, lanes_cur[1].clone(), lanes_cur[2].clone()]); } // deferred to I1 for last I0 RP round
-        }
+        compute_internal_constraints(meta, advice, &s_i0, rc, &mut constrains);
         constraints
     });
 }
