@@ -154,7 +154,7 @@ fn construct_basis<F: PrimeField>(meta: &mut VirtualCells<F>, cols: &[Column<Adv
 fn recompute_end_lanes<F: PrimeField>(meta: &mut VirtualCells<F>, advice: [Column<Advice>; 31], rot: Rotation) -> [Expression<F>; 3] {
     let basis = construct_basis(meta, &advice, rot);
     let end_form = internal_forms::<F>()[14]; // grab the final linear combinations after the 14th internal round is done
-    [lin(&basis, &end[0]), lin(&basis, &end[1]), lin(&basis, &end[2])] // return expressions for each lane after the 14 rounds are done
+    [linear_combine(&basis, &end[0]), linear_combine(&basis, &end[1]), linear_combine(&basis, &end[2])] // return expressions for each lane after the 14 rounds are done
 }
 
 
@@ -175,7 +175,7 @@ fn compute_internal_constraints<F: PrimeField>(
         let basis = construct_basis(meta, &cols, rot);
         let linear_forms = internal_forms::<F>();
         for i in 0..14 {
-            let a = lin(&basis, linear_forms[i][0]) + Expression::Constant(rcs[i]); // round i lane0 + RC
+            let a = linear_combine(&basis, linear_forms[i][0]) + Expression::Constant(rcs[i]); // round i lane0 + RC
             let q = adv(meta, advice[3 + 2 * j], Rotation::cur());
             let b = basis[3 + j].clone();
             constraints.push(s.clone() * (q.clone() - a.clone() * a.clone()));
@@ -282,7 +282,7 @@ fn create_i0_gate<F: PrimeField>(
             constraints.push(s_i0.clone() * (check_cell - start[i].clone()));
         }
 
-        compute_internal_constraints(meta, advice, &s_i0, rc, &mut constrains);
+        compute_internal_constraints(meta, advice, &s_i0, rc, &mut constraints);
         constraints
     });
 }
@@ -309,7 +309,7 @@ fn create_int_gate<F: PrimeField> (
             let check_cell = adv(meta, advice[i], Rotation::cur());
             constraints.push(s.clone() * (check_cell - start[i].clone()));
         }
-        internal_round_constraints(meta, advice, &s, rc, &mut constraints);
+        compute_internal_constraints(meta, advice, &s, rc, &mut constraints);
         constraints
     });
 }
@@ -585,9 +585,9 @@ impl<F: PrimeField> Poseidon2Instructions<F> for Poseidon2Chip<F> {
             || "hash_region", |mut region| {
                 let mut row_offset = 0;
                 // init gate activation - assign [0, 0, 0] as the state prologue
-                region.assign_advice(|| "s0", chip_config.advice[19], row_offset, F::ZERO)?;
-                region.assign_advice(|| "s1", chip_config.advice[21], row_offset, F::ZERO)?; 
-                region.assign_advice(|| "s2", chip_config.advice[23], row_offset, F::ZERO)?; 
+                region.assign_advice(|| "s0", chip_config.advice[19], row_offset, Value::known(F::ZERO))?;
+                region.assign_advice(|| "s1", chip_config.advice[21], row_offset, Value::known(F::ZERO))?; 
+                region.assign_advice(|| "s2", chip_config.advice[23], row_offset, Value::known(F::ZERO))?; 
                 chip_config.s_init.enable(&mut region, row_offset)?;
                 row_offset += 1;
 
