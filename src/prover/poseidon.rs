@@ -128,7 +128,7 @@ fn internal_forms<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
 fn linear_combine<F: PrimeField>(basis: &[Expression<F>; NB], coeffs: &[F; NB]) -> Expression<F> {
     let mut acc = Expression::Constant(F::ZERO); // initialize the expression returned as 0
     for i in 0..NB { // for loop iterating over all basis variables
-        if coeffs[i] != 0 { // if a coefficient is 0 then we would just be adding 0, so skip
+        if coeffs[i] != F::ZERO { // if a coefficient is 0 then we would just be adding 0, so skip
             acc = acc + Expression::Constant(coeffs[i]) * basis[i].clone();
         }
     }
@@ -176,8 +176,8 @@ fn compute_internal_constraints<F: PrimeField>(
         let linear_forms = internal_forms::<F>();
         for i in 0..14 {
             let a = linear_combine(&basis, linear_forms[i][0]) + Expression::Constant(rcs[i]); // round i lane0 + RC
-            let q = adv(meta, advice[3 + 2 * j], Rotation::cur());
-            let b = basis[3 + j].clone();
+            let q = adv(meta, advice[3 + 2 * i], Rotation::cur());
+            let b = basis[3 + i].clone();
             constraints.push(s.clone() * (q.clone() - a.clone() * a.clone()));
             constraints.push(s.clone() * (b - q.clone() * q * a));
         }
