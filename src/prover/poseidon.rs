@@ -103,8 +103,8 @@ fn mul_mi_coeffs<F: PrimeField>(x: &[[F; NB]; 3]) -> [[F; NB]; 3] {
 
 
 // construct the lanes as coefficient vectors and compute the 14 internal rounds 
-fn internal_forms<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
-    let mut lanes = [[F; NB]; 3];
+fn internal_forms<F: PrimeField>() -> Vec<[[F; NB]; 3]> {
+    let mut lanes = [[F::ZERO; NB]; 3];
     for i in 0..3 {
         lanes[i][i] = F::ONE; // lane0 is A0 so we set the A0 coefficient to 1, lane1 is A1 so we set A1 coefficient to 1 etc,
     }
@@ -113,7 +113,7 @@ fn internal_forms<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
     for i in 0..14 { // for loop over 14 internal rounds
         let mut x = lanes; 
         x[0] = [F::ZERO; NB]; 
-        x[0][3 + j] =  F::ONE; // in each round, set coefficient of b_{j} to 1 so lane0 becomes the output b_{j}
+        x[0][3 + i] =  F::ONE; // in each round, set coefficient of b_{j} to 1 so lane0 becomes the output b_{j}
         lanes = mul_mi_coeffs(&x); // apply ML for round j
         linear_forms.push(lanes); // store the results of round j's ML transformation 
     }
@@ -145,7 +145,7 @@ fn linear_combine<F: PrimeField>(basis: &[Expression<F>; NB], coeffs: &[F; NB]) 
 fn construct_basis<F: PrimeField>(meta: &mut VirtualCells<F>, advice: &[Column<Advice>; 31], rot: Rotation) -> [Expression<F>; NB] {
     core::array::from_fn(|i| {
         if i < 3 { adv(meta, advice[i], rot) } // checkpoint cells
-        else { adv(meta, cols[4 + 2*(i-3)], rot) } // get the b cell at round j = i-3
+        else { adv(meta, advice[4 + 2*(i-3)], rot) } // get the b cell at round j = i-3
     })
 }
 
@@ -154,7 +154,7 @@ fn construct_basis<F: PrimeField>(meta: &mut VirtualCells<F>, advice: &[Column<A
 fn recompute_end_lanes<F: PrimeField>(meta: &mut VirtualCells<F>, advice: [Column<Advice>; 31], rot: Rotation) -> [Expression<F>; 3] {
     let basis = construct_basis(meta, &advice, rot);
     let end_form = internal_forms::<F>()[14]; // grab the final linear combinations after the 14th internal round is done
-    [linear_combine(&basis, &end[0]), linear_combine(&basis, &end[1]), linear_combine(&basis, &end[2])] // return expressions for each lane after the 14 rounds are done
+    [linear_combine(&basis, &end_form[0]), linear_combine(&basis, &end_form[1]), linear_combine(&basis, &end_form[2])] // return expressions for each lane after the 14 rounds are done
 }
 
 
@@ -171,8 +171,9 @@ fn compute_internal_constraints<F: PrimeField>(
     advice: [Column<Advice>; 31], 
     s: &Expression<F>, 
     rcs: &[F],
-    constraints: &mut Vec<Expression<F>>) {
-        let basis = construct_basis(meta, &cols, rot);
+    constraints: &mut Vec<Expression<F>>
+) {
+        let basis = construct_basis(meta, &advice, Rotation::cur());
         let linear_forms = internal_forms::<F>();
         for i in 0..14 {
             let a = linear_combine(&basis, linear_forms[i][0]) + Expression::Constant(rcs[i]); // round i lane0 + RC
@@ -181,7 +182,7 @@ fn compute_internal_constraints<F: PrimeField>(
             constraints.push(s.clone() * (q.clone() - a.clone() * a.clone()));
             constraints.push(s.clone() * (b - q.clone() * q * a));
         }
-    }
+}
 
 /*
 * Gate Purpose: bake in the initial absorb for the t lanes to values [0, 0, 0] and constrain the values
