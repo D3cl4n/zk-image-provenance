@@ -136,6 +136,20 @@ fn linear_combine<F: PrimeField>(basis: &[Expression<F>; NB], coeffs: &[F; NB]) 
 }
 
 
+/* Construct the basis using the right checkpoint cells and b cells from the set of 31 advice cols
+*   Arguments: cols -> the 31 advice columns
+               meta -> the planner over the virtual cells
+               rot  -> the rotation to form the basis from
+    Returns: the basis as an expression 
+*/
+fn construct_basis<F: PrimeField>(meta: &mut VirtualCells<F>, cols: &[Column<Advice>; 31], rot: Rotation) -> [Expression<F>; NB] {
+    core::array::from_fn(|i| {
+        if i < 3 { adv(meta, cols[i], rot) } // checkpoint cells
+        else { adv(meta, cols[4 + 2*(i-3)], rot) } // get the b cell at round j = i-3
+    })
+}
+
+
 // helper function to recompute lane values given starting lanes, and b cells (from S-Box outputs)
 fn recompute_end_lanes<F: PrimeField>(
     meta: &mut VirtualCells<F>, 
