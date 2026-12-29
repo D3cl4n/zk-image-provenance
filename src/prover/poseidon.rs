@@ -125,8 +125,14 @@ fn internal_form<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
 *             coeffs -> the array of coefficients to multiply with each basis variable, giving the value of a lane at a rotation
 *  Returns: the sum of all coefficients multiplied by the basis as an Expression
 */
-fn lin<F: PrimeField>(basis: &[Expression<F>; NB], coeffs: &[F; NB]) -> Expression<F> {
-
+fn linear_combine<F: PrimeField>(basis: &[Expression<F>; NB], coeffs: &[F; NB]) -> Expression<F> {
+    let mut acc = Expression::Constant(F::ZERO); // initialize the expression returned as 0
+    for i in 0..NB { // for loop iterating over all basis variables
+        if coeffs[i] != 0 { // if a coefficient is 0 then we would just be adding 0, so skip
+            acc = acc + Expression::Constant(coeffs[i]) * basis[i].clone();
+        }
+    }
+    acc
 }
 
 
