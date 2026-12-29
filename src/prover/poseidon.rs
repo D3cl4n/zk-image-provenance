@@ -120,6 +120,16 @@ fn internal_form<F: PrimeField>() -> Vev<[[F; NB]; 3]> {
 }
 
 
+/* compute the sum of all coefficients multiplied by their respective basis variable
+*  Arguments: basis  -> 17 cells as Expressions at a given rotation (no values just cells during circuit construction)
+*             coeffs -> the array of coefficients to multiply with each basis variable, giving the value of a lane at a rotation
+*  Returns: the sum of all coefficients multiplied by the basis as an Expression
+*/
+fn lin<F: PrimeField>(basis: &[Expression<F>; NB], coeffs: &[F; NB]) -> Expression<F> {
+
+}
+
+
 // helper function to recompute lane values given starting lanes, and b cells (from S-Box outputs)
 fn recompute_end_lanes<F: PrimeField>(
     meta: &mut VirtualCells<F>, 
